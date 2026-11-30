@@ -37,7 +37,7 @@ Timings below are reported for `Intel(R) Core(TM) i5-10600K CPU @ 4.10GHz, 16 GB
   ```bash
   ./uniconf examples/organic/GPPGPP_0.xyz --nconf=1000 --dftref=true --top-energy=300 --max-conf=33 -j=6
   ```
-  *Calibrates UFF r0 and theta_0 to the DFT geometry, generates 1000 conformers, keeps the 300 most stable unique structures, and extracts 33 most structurally diverse representatives.*\
+  *Calibrates UFF $r_0$ and $\theta_0$ to the DFT geometry, generates 1000 conformers, keeps the 300 most stable unique structures, and extracts 33 most structurally diverse representatives.*\
   **Wall time (6 threads):** `1 min 12 sec`
 
 * `examples/organic/m1_00_YGGFL.xyz` — **Leu-enkephalin pentapeptide**
@@ -53,14 +53,14 @@ Timings below are reported for `Intel(R) Core(TM) i5-10600K CPU @ 4.10GHz, 16 GB
   ```bash
   ./uniconf examples/tm/akugod_10_b973c.xyz --dftref=true --tmfr=true --nconf=500 --max-conf=20 -j=6
   ```
-  *Calibrates UFF r0 and theta_0 to the DFT geometry, freezes the transition-metal coordination sphere, generates 500 conformers, and extracts 20 most structurally diverse representatives.*\
+  *Calibrates UFF $r_0$ and $\theta_0$ to the DFT geometry, freezes the transition-metal coordination sphere, generates 500 conformers, and extracts 20 most structurally diverse representatives.*\
   **Wall time (6 threads):** `36 sec`
 
 * `examples/tm/amozeh_10_b973c.xyz` — DFT-optimized transition-metal complex (`B97-3c`)
   ```bash
   ./uniconf examples/tm/amozeh_10_b973c.xyz --dftref=true --tmfr=true --nconf=5000 --top-energy=500 --max-conf=33 -j=6
   ```
-  *Calibrates UFF r0 and theta_0 to the DFT geometry, freezes the transition-metal coordination sphere, generates 5000 conformers, keeps the 500 lowest-energy unique structures, and extracts 33 most structurally diverse representatives.*\
+  *Calibrates UFF $r_0$ and $\theta_0$ to the DFT geometry, freezes the transition-metal coordination sphere, generates 5000 conformers, keeps the 500 lowest-energy unique structures, and extracts 33 most structurally diverse representatives.*\
   **Wall time (6 threads):** `3 min 24 sec`
 
 ### C. Solvation Shells & Clusters
@@ -121,9 +121,12 @@ Timings below are reported for `Intel(R) Core(TM) i5-10600K CPU @ 4.10GHz, 16 GB
 
 ### Sampling & Force-Field Relaxation (UFF + L-BFGS)
 * `--nconf=<int>` — Number of conformers to generate (default: `100`):
-  * `--nconf=0`: **Full systematic enumeration** over all discrete torsion/flap/inversion combinations (automatically enabled when the total combination count is $\le 10^6$).
+  * `--nconf=0`: **Full systematic enumeration** over all discrete torsion/flap/inversion combinations (enabled when the total combination count is $\le \text{max-sys}$).
   * `--nconf=N` ($N > 0$): **Quasi-random sampling** using a deterministic `Sobol` (1–40D) + `Kronecker` (41D+) low-discrepancy sequence.
+* `--max-sys=<int>` — Maximum combination space size allowed when using `--nconf=0` systematic enumeration (default: `1000000`).
 * `--niter=<int>` — Maximum number of L-BFGS energy/gradient evaluations per conformer (default: `5500`).
+* `--ftol=<float>` — L-BFGS absolute energy convergence tolerance in kcal/mol (default: `1e-6`; relative tolerance scales automatically as `0.01 * ftol`).
+* `--ewin-raw=<float>` — Pre-deduplication energy window in kcal/mol above $E_{\min}$ used to discard unrelaxed steric outliers immediately after L-BFGS (default: `300.0`).
 * `--dftref=true|false` — Calibrate equilibrium bond lengths ($r_0$) and valence angles ($\theta_0$) directly from the input reference `.xyz` geometry (default: `false`; recommended when starting from a DFT-optimized structure).
 * `--tmfr=true|false` — Freeze transition-metal center(s) and their 1–2 coordination sphere during L-BFGS relaxation while allowing spectator ligands to rotate freely (default: `false`).
 * `--geomprint=true` — Perceive molecular connectivity and UFF atom types, write them to `<stem>.bond`, and **exit immediately** without running conformer generation (default: `false`).
@@ -132,7 +135,7 @@ Timings below are reported for `Intel(R) Core(TM) i5-10600K CPU @ 4.10GHz, 16 GB
 ### Cluster, Solvation & Non-Covalent Interaction (NCI) Mode
 *(Activated automatically whenever the molecular graph contains more than one disconnected fragment; supports explicit partial charges in column 5 of `.xyz`, formal monatomic ions, and fragment-wise QEq polarization.)*
 * `--center=<int>` — 1-based atom index of the central atom/ion to anchor at the origin $(0,0,0)$ and surround with a spherical solvation shell (default: `0` = cluster center of mass).
-* `--sort=energy|center` — Rank optimized conformers either by UFF energy (`energy`, default) or by ascending offset by `distance` from center atom ).
+* `--sort=energy|center` — Rank optimized conformers either by UFF energy (`energy`, default) or by ascending offset $d_{\text{center}} = \|\mathbf{r}_{\text{anchor}} - \mathbf{r}_{\text{COM}}\|$ (`center`).
 * `--top-center=<int>` — Retain only the $N$ most symmetrically centered shells around `--center` prior to diversity selection (default: `0` = keep all).
 * `--wall-r=<float>` — Radius $R_{\text{wall}}$ (in Å) of the smooth quartic confining cavity preventing cluster evaporation during L-BFGS (default: `0.0` = automatic sizing from fragment radii).
 * `--eps=<float>` — Effective dielectric constant $\varepsilon$ screening intermolecular Coulomb interactions (default: `2.0`).
